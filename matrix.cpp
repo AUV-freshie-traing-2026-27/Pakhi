@@ -111,7 +111,7 @@ bool matrix::lu_decompose(matrix& L, matrix& U, vector<int>& p) const {
     for (int c = 0; c < n; c++) {           
  
        
-        int best = find_pivot(U, c);
+        int best = findpivot(U, c);
         if (U.data[best][c] * U.data[best][c] < 1e-24) {
             cout << "Error: matrix is singular\n";
             return false;

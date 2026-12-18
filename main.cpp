@@ -1,17 +1,18 @@
 #include "matrix.hpp"
 
 int main() {
-    matrix A({{4, 7}, {2, 6}});
-    matrix B({{1, 2}, {3, 4}});
+	matrix a({{2, 3}, {3, 4}});
+	matrix b({{3, 5}, {9, 10}}); 
+
 
     cout << "A + B:\n";
-    (A + B).print();
+    (a + b).print();
     cout << "A * B:\n";
-    (A * B).print();
+    (a * b).print();
     cout << "Inverse of A:\n";
-    A.inverse().print();
+    a.inverse().print();
 
-    int main() {
+
        matrix A({{2, 1}, {4, 3}});
     matrix L(0, 0), U(0, 0);
     vector<int> p;
@@ -35,4 +36,4 @@ int main() {
     vector<double> z = B.back_substitute(U2, y);
     cout << "\nSecond b = {1, 0, 0}: " << z[0] << " " << z[1] << " " << z[2] << "\n";
 }
-}
+
