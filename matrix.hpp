@@ -14,5 +14,10 @@ public:
     matrix operator*(const matrix& B) const;
     matrix inverse() const;
     void print() const;
+    bool lu_decompose(matrix& L, matrix& U, vector<int>& p) const;
+    vector<double> forward_substitute(const matrix& L, const vector<int>& p,
+                                      const vector<double>& b) const;
+    vector<double> back_substitute(const matrix& U, const vector<double>& y) const;
+    vector<double> solve(vector<double> b) const;
 };
 
