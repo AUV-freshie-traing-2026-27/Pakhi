@@ -86,3 +86,97 @@ void matrix::print() const {
         cout << "\n";
     }
 }
+
+int findpivot(const matrix& U, int c){
+	int best = c;
+	for (int r = c + 1; r < U.rows; r++)
+		if(U.data[r][c] * U.data[r][c] > U.data[best][c] * U.data[best][c])
+			best = r;
+	return best;
+}
+
+bool matrix::lu_decompose(matrix& L, matrix& U, vector<int>& p) const {
+    if (rows != cols) {
+        cout << "Error: matrix must be square\n";
+        return false;
+    }
+    int n = rows;
+ 
+    U = *this;                        
+    L = matrix(n, n);               
+    for (int i = 0; i < n; i++) L.data[i][i] = 1;
+    p = vector<int>(n);                     
+    for (int i = 0; i < n; i++) p[i] = i;
+ 
+    for (int c = 0; c < n; c++) {           
+ 
+       
+        int best = find_pivot(U, c);
+        if (U.data[best][c] * U.data[best][c] < 1e-24) {
+            cout << "Error: matrix is singular\n";
+            return false;
+        }
+ 
+        
+        if (best != c) {
+            U.data[c].swap(U.data[best]); 
+            int t = p[c]; p[c] = p[best]; p[best] = t;  
+            for (int j = 0; j < c; j++) {  
+                double s = L.data[c][j];
+                L.data[c][j] = L.data[best][j];
+                L.data[best][j] = s;
+            }
+        }
+ 
+        
+        for (int r = c + 1; r < n; r++) {
+            double m = U.data[r][c] / U.data[c][c];   
+            L.data[r][c] = m;                        
+            for (int j = c + 1; j < n; j++)
+                U.data[r][j] -= m * U.data[c][j];   
+            U.data[r][c] = 0;
+        }
+    }
+    return true;
+}
+
+
+
+vector<double> matrix::forward_substitute(const matrix& L, const vector<int>& p,
+                                          const vector<double>& b) const {
+    int n = L.rows;
+    vector<double> y(n);
+    for (int i = 0; i < n; i++) {
+        y[i] = b[p[i]];                
+        for (int j = 0; j < i; j++)
+            y[i] -= L.data[i][j] * y[j];
+    }
+    return y;
+}
+ 
+
+vector<double> matrix::back_substitute(const matrix& U, const vector<double>& y) const {
+    int n = U.rows;
+    vector<double> x(n);
+    for (int i = n - 1; i >= 0; i--) {
+        x[i] = y[i];
+        for (int j = i + 1; j < n; j++)
+            x[i] -= U.data[i][j] * x[j];    
+        x[i] /= U.data[i][i];             
+    }
+    return x;
+}
+ 
+
+vector<double> matrix::solve(vector<double> b) const {
+    if ((int)b.size() != rows) {
+        cout << "Error: b must have " << rows << " entries\n";
+        return vector<double>();
+    }
+    matrix L(0, 0), U(0, 0);
+    vector<int> p;
+    if (!lu_decompose(L, U, p)) return vector<double>();    
+    vector<double> y = forward_substitute(L, p, b);        
+    return back_substitute(U, y);                         
+}
+
