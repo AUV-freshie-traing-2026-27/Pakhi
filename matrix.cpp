@@ -141,7 +141,7 @@ bool matrix::lu_decompose(matrix& L, matrix& U, vector<int>& p) const {
 }
 
 
-
+//Ly=Pb
 vector<double> matrix::forward_substitute(const matrix& L, const vector<int>& p,
                                           const vector<double>& b) const {
     int n = L.rows;
@@ -154,7 +154,7 @@ vector<double> matrix::forward_substitute(const matrix& L, const vector<int>& p,
     return y;
 }
  
-
+//Ux=y
 vector<double> matrix::back_substitute(const matrix& U, const vector<double>& y) const {
     int n = U.rows;
     vector<double> x(n);
@@ -167,7 +167,7 @@ vector<double> matrix::back_substitute(const matrix& U, const vector<double>& y)
     return x;
 }
  
-
+//final solution
 vector<double> matrix::solve(vector<double> b) const {
     if ((int)b.size() != rows) {
         cout << "Error: b must have " << rows << " entries\n";
@@ -179,4 +179,62 @@ vector<double> matrix::solve(vector<double> b) const {
     vector<double> y = forward_substitute(L, p, b);        
     return back_substitute(U, y);                         
 }
+// ======================= LRU CACHE =======================
 
+bool matrix::operator==(const matrix& B) const {
+    if (rows != B.rows || cols != B.cols) return false;
+    for (int i = 0; i < rows; i++)
+        for (int j = 0; j < cols; j++)
+            if (data[i][j] != B.data[i][j]) return false;
+    return true;
+}
+
+LUCache::LUCache(int cap) : capacity(cap), clock(0), hits(0), misses(0) {}
+
+int LUCache::find(const matrix& A) const {
+    for (int i = 0; i < (int)entries.size(); i++)
+        if (entries[i].key == A) return i;
+    return -1;
+}
+
+void LUCache::evictOldest() {
+    int oldest = 0;
+    for (int i = 1; i < (int)entries.size(); i++)
+        if (entries[i].lastUsed < entries[oldest].lastUsed) oldest = i;
+    cout << "  (cache full: removing least recently used entry)\n";
+    entries.erase(entries.begin() + oldest);
+}
+
+vector<double> LUCache::solve(const matrix& A, const vector<double>& b) {
+    if ((int)b.size() != A.rows) {
+        cout << "Error: b must have " << A.rows << " entries\n";
+        return vector<double>();
+    }
+    clock++;
+    int i = find(A);
+
+    if (i != -1) {                  
+        hits++;
+        entries[i].lastUsed = clock;
+        cout << "  cache hit\n";
+    } else {                           
+        misses++;
+        cout << "  cache miss\n";
+        matrix L(0, 0), U(0, 0);
+        vector<int> p;
+        if (!A.lu_decompose(L, U, p)) return vector<double>();
+
+        if ((int)entries.size() == capacity) evictOldest();
+        LUEntry e = {A, L, U, p, clock};
+        entries.push_back(e);
+        i = entries.size() - 1;
+    }
+
+    vector<double> y = A.forward_substitute(entries[i].L, entries[i].p, b);
+    return A.back_substitute(entries[i].U, y);
+}
+
+void LUCache::printStats() const {
+    cout << "hits = " << hits << ", misses = " << misses
+         << ", stored = " << entries.size() << "/" << capacity << "\n";
+}
